@@ -26,7 +26,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}"
 # glibc, not Alpine: ReSkateServer and Valve's steamclient.so are glibc builds.
 FROM debian:trixie-slim
 RUN apt-get update \
-	&& apt-get install -y --no-install-recommends ca-certificates libssl3t64 libstdc++6 zlib1g libzstd1 \
+	&& apt-get install -y --no-install-recommends ca-certificates curl libssl3t64 libstdc++6 zlib1g libzstd1 \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& useradd --uid 1000 --create-home --home-dir /home/reskate reskate \
 	&& mkdir /data && chown reskate: /data
