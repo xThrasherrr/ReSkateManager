@@ -6,6 +6,7 @@
   <p>
     <a href="https://github.com/xThrasherrr/ReSkateManager/actions/workflows/ci.yml"><img src="https://github.com/xThrasherrr/ReSkateManager/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="https://github.com/xThrasherrr/ReSkateManager/releases/latest"><img src="https://img.shields.io/github/v/release/xThrasherrr/ReSkateManager" alt="Latest release" /></a>
+    <a href="https://github.com/xThrasherrr/ReSkateManager/releases"><img src="https://img.shields.io/github/downloads/xThrasherrr/ReSkateManager/total" alt="Downloads" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/xThrasherrr/ReSkateManager" alt="License: GPL-3.0" /></a>
   </p>
 </div>
