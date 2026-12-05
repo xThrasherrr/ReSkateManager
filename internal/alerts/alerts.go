@@ -104,11 +104,12 @@ func Save(ctx context.Context, s *store.Store, set Settings) error {
 // Alert is one message for the channel.
 type Alert struct {
 	Kind  string
-	Title string // "Lobby crashed"
-	Text  string // what happened, in a sentence or two
-	Line  string // the server's last line, shown as code
-	Link  string // the panel page, when the panel's address is known
-	Clear bool   // the problem an earlier alert of its kind told of is over
+	Title string   // "Lobby crashed"
+	Text  string   // what happened, in a sentence or two
+	Line  string   // the server's last line, shown as code
+	Link  string   // the panel page, when the panel's address is known
+	Clear bool     // the problem an earlier alert of its kind told of is over
+	Roles []string // Discord role IDs the message pings, and the only pings it may make
 }
 
 // Notifier sends alerts one at a time, in order, in the background.
@@ -243,7 +244,8 @@ var colors = map[string]int{
 }
 
 // message is the webhook's JSON for a. Text from a server, such as a player's
-// name in its last line, mentions nobody: allowed_mentions turns every ping off.
+// name in its last line, mentions nobody: allowed_mentions turns every ping off
+// but a.Roles', which go above the embed, since mentions in one never ping.
 func (n *Notifier) message(a Alert) map[string]any {
 	desc := a.Text
 	if line := strings.TrimSpace(a.Line); line != "" {
@@ -268,9 +270,18 @@ func (n *Notifier) message(a Alert) map[string]any {
 	if a.Link != "" {
 		embed["url"] = a.Link
 	}
-	return map[string]any{
+	msg := map[string]any{
 		"username":         "ReSkateManager",
 		"embeds":           []any{embed},
 		"allowed_mentions": map[string]any{"parse": []string{}},
 	}
+	if len(a.Roles) > 0 {
+		pings := make([]string, len(a.Roles))
+		for i, id := range a.Roles {
+			pings[i] = "<@&" + id + ">"
+		}
+		msg["content"] = strings.Join(pings, " ")
+		msg["allowed_mentions"] = map[string]any{"parse": []string{}, "roles": a.Roles}
+	}
+	return msg
 }

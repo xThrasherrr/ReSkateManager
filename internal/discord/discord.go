@@ -90,6 +90,9 @@ func CleanChannel(s string) (string, error) {
 	return s, nil
 }
 
+// IsID is whether s is a Discord ID, such as a role's.
+func IsID(s string) bool { return snowflakeRe.MatchString(s) }
+
 // CleanTitle tidies a title for the message: one line, at most MaxTitle
 // characters. "" stays "", for DefaultTitle.
 func CleanTitle(s string) (string, error) {

@@ -97,7 +97,7 @@ func (r *runner) uiCall(name string, args []any) ([]any, error) {
 // cardText is a card as text: its title and lines joined with " · " and cut
 // where the server cuts chat.
 func cardText(call string, v any) (string, error) {
-	title, lines, err := cardParts(call, 3, v)
+	title, lines, _, err := cardParts(call, 3, v)
 	if err != nil {
 		return "", err
 	}
@@ -108,35 +108,35 @@ func cardText(call string, v any) (string, error) {
 }
 
 // cardParts reads a card, argument n: a string, which is one line, or
-// {title =, lines = {...}}. Each part is one line, and empty ones are dropped.
-func cardParts(call string, n int, v any) (title string, lines []string, err error) {
+// {title =, lines = {...}}, and any of extra, the call's own options, which
+// come back in opts. Each part is one line, and empty ones are dropped.
+func cardParts(call string, n int, v any, extra ...string) (title string, lines []string, opts map[string]any, err error) {
 	clean := func(s string) string { return strings.TrimSpace(supervisor.CleanText(s)) }
 	if s, ok := v.(string); ok {
 		lines = []string{clean(s)}
 	} else {
 		if _, ok := v.(*luavm.Table); !ok {
-			return "", nil, badArg(n, call, "string or card", v)
+			return "", nil, nil, badArg(n, call, "string or card", v)
 		}
-		opts, err := options(call, n, v, "title", "lines")
-		if err != nil {
-			return "", nil, err
+		if opts, err = options(call, n, v, append([]string{"title", "lines"}, extra...)...); err != nil {
+			return "", nil, nil, err
 		}
 		if t, ok := opts["title"]; ok {
 			s, ok := t.(string)
 			if !ok {
-				return "", nil, fmt.Errorf("bad argument #%d to '%s' (title is a string)", n, call)
+				return "", nil, nil, fmt.Errorf("bad argument #%d to '%s' (title is a string)", n, call)
 			}
 			title = clean(s)
 		}
 		if l, ok := opts["lines"]; ok {
 			list, ok := l.(*luavm.Table)
 			if !ok {
-				return "", nil, fmt.Errorf("bad argument #%d to '%s' (lines is a list of strings)", n, call)
+				return "", nil, nil, fmt.Errorf("bad argument #%d to '%s' (lines is a list of strings)", n, call)
 			}
 			for _, line := range list.List() {
 				s, ok := line.(string)
 				if !ok {
-					return "", nil, fmt.Errorf("bad argument #%d to '%s' (lines is a list of strings)", n, call)
+					return "", nil, nil, fmt.Errorf("bad argument #%d to '%s' (lines is a list of strings)", n, call)
 				}
 				lines = append(lines, clean(s))
 			}
@@ -144,7 +144,7 @@ func cardParts(call string, n int, v any) (title string, lines []string, err err
 	}
 	lines = slices.DeleteFunc(lines, func(s string) bool { return s == "" })
 	if title == "" && len(lines) == 0 {
-		return "", nil, fmt.Errorf("bad argument #%d to '%s' (no text to show)", n, call)
+		return "", nil, nil, fmt.Errorf("bad argument #%d to '%s' (no text to show)", n, call)
 	}
-	return title, lines, nil
+	return title, lines, opts, nil
 }

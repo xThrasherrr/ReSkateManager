@@ -18,9 +18,12 @@ const maxPosts = 16 // posts a plugin may have waiting
 // postTime is the longest a post may take, Discord's waits included.
 var postTime = 2 * time.Minute
 
+const maxPings = 10 // roles one post may ping
+
 // discordCall answers discord.post(webhook, card [, fn]): card is text, or
-// {title =, lines = {...}}, pinging nobody. Its lines show as written; its
-// title isn't escaped, since a backslash may show there.
+// {title =, lines = {...}, ping = {...}}, pinging only the Discord roles
+// whose IDs ping lists. Its lines show as written; its title isn't escaped,
+// since a backslash may show there.
 func (r *runner) discordCall(name string, args []any) ([]any, error) {
 	if name != "discord.post" {
 		return nil, fmt.Errorf("no function %s", name)
@@ -45,7 +48,11 @@ func (r *runner) discordCall(name string, args []any) ([]any, error) {
 	if webhook == "" || alerts.CheckWebhook(webhook) != nil {
 		return nil, fmt.Errorf("bad argument #1 to '%s' (not a Discord webhook address: copy one from the channel's Integrations, Webhooks)", name)
 	}
-	title, lines, err := cardParts(name, 2, arg(1))
+	title, lines, opts, err := cardParts(name, 2, arg(1), "ping")
+	if err != nil {
+		return nil, err
+	}
+	roles, err := roleIDs(name, opts["ping"])
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +69,7 @@ func (r *runner) discordCall(name string, args []any) ([]any, error) {
 	for i, l := range lines {
 		lines[i] = discord.Escape(l)
 	}
-	p := post{action: a, webhook: webhook, alert: alerts.Alert{Kind: alerts.Plugin, Title: title, Text: strings.Join(lines, "\n")}}
+	p := post{action: a, webhook: webhook, alert: alerts.Alert{Kind: alerts.Plugin, Title: title, Text: strings.Join(lines, "\n"), Roles: roles}}
 	r.postOnce.Do(func() { r.posting.Go(r.postLoop) })
 	select {
 	case r.posts <- p:
@@ -76,6 +83,31 @@ func (r *runner) discordCall(name string, args []any) ([]any, error) {
 		r.vm.Keep(a.fn)
 	}
 	return []any{true}, nil
+}
+
+// roleIDs reads a card's ping, nil or a list of Discord role IDs as strings.
+func roleIDs(call string, v any) ([]string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	bad := fmt.Errorf("bad argument #2 to '%s' (ping is a list of up to %d Discord role IDs, as strings)", call, maxPings)
+	t, ok := v.(*luavm.Table)
+	if !ok {
+		return nil, bad
+	}
+	list := t.List()
+	if len(list) == 0 || len(list) > maxPings || len(list) != len(t.Keys) {
+		return nil, bad
+	}
+	ids := make([]string, len(list))
+	for i, x := range list {
+		s, ok := x.(string)
+		if !ok || !discord.IsID(s) {
+			return nil, bad
+		}
+		ids[i] = s
+	}
+	return ids, nil
 }
 
 // post is a discord.post waiting its turn.

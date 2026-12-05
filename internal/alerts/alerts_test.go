@@ -194,3 +194,19 @@ func TestPostKeepsTheToken(t *testing.T) {
 		t.Errorf("redirected: err %v, followed %v", err, elsewhere)
 	}
 }
+
+// A plugin's post pings the roles it names, above the embed, and nothing else.
+func TestMessagePingsOnlyItsRoles(t *testing.T) {
+	n := &Notifier{}
+	msg := n.message(Alert{Kind: Plugin, Title: "Flare", Text: "Zee @everyone", Roles: []string{"112233445566778899", "998877665544332211"}})
+	if msg["content"] != "<@&112233445566778899> <@&998877665544332211>" {
+		t.Errorf("content %q", msg["content"])
+	}
+	am := msg["allowed_mentions"].(map[string]any)
+	if len(am["parse"].([]string)) != 0 || len(am["roles"].([]string)) != 2 {
+		t.Errorf("allowed_mentions %v", am)
+	}
+	if _, ok := n.message(Alert{Kind: Plugin, Title: "Quiet"})["content"]; ok {
+		t.Error("content without roles")
+	}
+}

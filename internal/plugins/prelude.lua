@@ -101,8 +101,9 @@ stats = api("stats", {"define", "add", "top", "rank", "around", "period"})
 ui = api("ui", {"card"})
 
 -- discord.post(webhook, card [, fn]) posts card to a Discord channel through
--- one of its webhooks: card is text, or {title =, lines = {...}}, shown as
--- written and pinging nobody. Posts go one at a time, waiting out Discord's
+-- one of its webhooks: card is text, or {title =, lines = {...}, ping = {...}},
+-- shown as written and pinging nobody but the Discord roles whose IDs ping
+-- lists, 10 at most, as strings. Posts go one at a time, waiting out Discord's
 -- rate, 16 at most; it needs discord.post, and fn hears whether it went, as
 -- with server.say.
 discord = api("discord", {"post"})
