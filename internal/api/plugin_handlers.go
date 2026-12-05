@@ -48,6 +48,17 @@ func (a *API) boards(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list)
 }
 
+// public is what a running plugin published as name, for a website.
+func (a *API) public(w http.ResponseWriter, r *http.Request) {
+	b, ok := a.Plugins.Published(chi.URLParam(r, "plugin"), chi.URLParam(r, "name"))
+	if !ok {
+		writeErr(w, http.StatusNotFound, "nothing published there")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
 // pluginsOn turns the plugins' routes away when the manager runs without them.
 func (a *API) pluginsOn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

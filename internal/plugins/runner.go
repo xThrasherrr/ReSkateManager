@@ -95,6 +95,9 @@ type runner struct {
 	vmMu sync.Mutex // guards vm, which stop reads from another goroutine
 	vm   *luavm.VM
 
+	pubMu     sync.Mutex        // guards published, which the panel reads from another goroutine
+	published map[string][]byte // what it published, as JSON (publish.go)
+
 	handlers  map[string][]luavm.Ref
 	serving   *called // the call its exposed function is answering
 	given     bool    // and whether it has given its answer
@@ -538,6 +541,8 @@ func (r *runner) answer(name string, args []any) ([]any, error) {
 		return nil, r.answerCall(arg(0))
 	case "call":
 		return r.callCall(args)
+	case "publish":
+		return nil, r.publish(arg(0), arg(1))
 	case "source":
 		mod, ok := arg(0).(string)
 		if !ok {

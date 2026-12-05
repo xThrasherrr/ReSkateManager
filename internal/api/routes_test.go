@@ -74,6 +74,7 @@ var routePerms = map[string]string{
 	"GET /api/backups/{name}":                            "owner",
 	"GET /api/boards":                                    "players.view",
 	"GET /api/host":                                      "host.view",
+	"GET /api/public/{plugin}/{name}":                    "players.view",
 	"GET /api/host/disk":                                 "host.view",
 	"GET /api/instances/{id}/admins":                     "ingame.admins.manage",
 	"GET /api/instances/{id}/announcements/":             "announcements.manage",

@@ -23,7 +23,7 @@ func TestPlugins(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(dir, "hello", "plugin.toml"), []byte("api = 0\nname = \"Hello\"\nversion = \"0.1.0\"\npermissions = [\"players.chat\", \"audit.view\"]"), 0o644)
-	os.WriteFile(filepath.Join(dir, "hello", "main.lua"), []byte(`log("hi")`), 0o644)
+	os.WriteFile(filepath.Join(dir, "hello", "main.lua"), []byte(`log("hi") publish("teams", {n = 1})`), 0o644)
 	p := newPanel(t, func(a *API) {
 		a.Reg = instance.NewRegistry(a.Log)
 		a.Plugins = &plugins.Manager{Dir: dir, Store: a.Store, Log: a.Log, LogPath: filepath.Join(dir, "plugins.log")}
@@ -63,6 +63,9 @@ func TestPlugins(t *testing.T) {
 	if s := list().Plugins[0]; !s.Enabled || len(s.Recent) != 1 || s.Recent[0].Text != "hi" {
 		t.Fatalf("running %+v", s)
 	}
+	if code, b := p.do("GET", "/api/public/hello/teams", ""); code != http.StatusOK || string(b) != `{"n":1}` {
+		t.Fatalf("published: %d %s", code, b)
+	}
 	if code, b := p.do("POST", "/api/manager/plugins/hello/reload", ""); code != http.StatusOK {
 		t.Fatalf("reload: %d %s", code, b)
 	}
@@ -80,6 +83,8 @@ func TestPlugins(t *testing.T) {
 		{"GET", "/api/boards?server=nope", "", http.StatusNotFound},
 		{"GET", "/api/boards?period=year", "", http.StatusBadRequest},
 		{"GET", "/api/boards?limit=0", "", http.StatusBadRequest},
+		{"GET", "/api/public/hello/nope", "", http.StatusNotFound},
+		{"GET", "/api/public/nope/teams", "", http.StatusNotFound},
 	} {
 		if code, b := p.do(c.method, c.path, c.body); code != c.want {
 			t.Errorf("%s %s: %d %s, want %d", c.method, c.path, code, b, c.want)

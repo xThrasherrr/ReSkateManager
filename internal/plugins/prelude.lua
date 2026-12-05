@@ -131,6 +131,13 @@ function expose(name, fn)
 end
 _ENV.call = function(...) return call("call", ...) end -- _ENV: call is the bridge's here
 
+-- publish(name, value) lets value out of the panel, as public does a board:
+-- GET /api/public/<plugin>/<name> gives it as JSON to anyone signed in with
+-- players.view on all servers, such as a website. A name is up to 64 of
+-- a-z, 0-9 and _.:-, a value holds what JSON does in 64 KB, and a plugin
+-- publishes 16 names at most. nil takes one back; all go once it stops.
+function publish(name, value) call("publish", name, value) end
+
 -- require(name) runs one of the plugin's own files once and returns what it
 -- returned: "lib.util" is lib/util.lua in the plugin's folder.
 local loaded = {}

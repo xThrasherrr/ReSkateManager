@@ -198,6 +198,8 @@ func (a *API) Handler() http.Handler {
 			r.With(a.global(auth.PlayersChat)).Post("/say", a.sayEverywhere)
 			// Boards rank players on every server, so reading them takes players.view on all.
 			r.With(a.global(auth.PlayersView), a.pluginsOn).Get("/boards", a.boards)
+			// What plugins publish for a website is as wide as the boards, so it takes the same.
+			r.With(a.global(auth.PlayersView), a.pluginsOn).Get("/public/{plugin}/{name}", a.public)
 			r.Get("/instances", a.listInstances)
 			r.With(a.global(auth.InstancesManage)).Post("/instances", a.createInstance)
 			r.Route("/instances/{id}", func(r chi.Router) {
