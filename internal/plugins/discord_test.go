@@ -24,6 +24,8 @@ local calls = {
   function() return discord.post("https://example.com/api/webhooks/1/x", "hi") end,
   function() return discord.post(H, 5) end,
   function() return discord.post(H, {title = " ", lines = {"\n"}}) end,
+  function() return discord.post(H, {title = "x", ping = {"@everyone"}}) end,
+  function() return discord.post(H, {title = "x", ping = "112233445566778899"}) end,
   function() return discord.post(H, "hi") end,
 }
 for i, f in ipairs(calls) do
