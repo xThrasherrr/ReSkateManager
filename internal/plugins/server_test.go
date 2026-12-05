@@ -85,6 +85,7 @@ var callPerms = []struct{ lua, perms string }{
 	{`server.role(S, P, "vip")`, "ingame.admins.manage"},
 	{`server.role(S, P, "none")`, "ingame.admins.manage"},
 	{`server.roles(S)`, ""},
+	{`server.holders(S)`, ""},
 	{`server.makerole(S, {name = "grom", tag = "Grom", color = "#C9CED6", rank = 1})`, "ingame.admins.manage"},
 	{`server.teleport(S, {P}, {x = 1, y = 2, z = 3})`, "console.exec"},
 	{`server.teleport(S, P, P)`, "console.exec"},
@@ -512,7 +513,11 @@ func TestMakeRole(t *testing.T) {
 		dir := filepath.Dir(in.Def().ConfigPath())
 		os.MkdirAll(filepath.Join(dir, "data"), 0o755)
 		os.WriteFile(in.Def().ConfigPath(), []byte(`{}`), 0o644)
-		os.WriteFile(filepath.Join(dir, "data", "roles.json"), []byte(`{"default_role": "", "roles": [`+vip+`], "players": {}}`), 0o644)
+		players := `{}`
+		if id == "s2" {
+			players = `{"76561198000000001": "vip"}`
+		}
+		os.WriteFile(filepath.Join(dir, "data", "roles.json"), []byte(`{"default_role": "", "roles": [`+vip+`], "players": `+players+`}`), 0o644)
 	}
 	in := fakeServer(t, reg, "s1")
 	addPlugin(t, m, "roles", "api = 0\npermissions = [\"ingame.admins.manage\"]", `
@@ -534,6 +539,8 @@ server.makerole("s2", {name = "grom", tag = "Grom", rank = 1}, function(ok, repl
   log("offline", ok, reply)
   log("s1", show("s1"))
   log("s2", show("s2"))
+  log("held s1", next(server.holders("s1")))
+  for id, role in pairs(server.holders("s2")) do log("held s2", id, role) end
 end)
 `)
 	grant(t, m, "roles", "ingame.admins.manage")
@@ -552,6 +559,8 @@ end)
 		"offline true Added the grom role.",
 		"s1 vip/VIP/#00FF00/40 grom/Grom/#C9CED6/1",
 		"s2 vip/VIP/#FFD700/40 grom/Grom/#FFFFFF/1",
+		"held s1 nil",
+		"held s2 76561198000000001 vip",
 	} {
 		if !hasLine(m, "roles", w) {
 			t.Errorf("no %q in %q", w, lines(m, "roles"))

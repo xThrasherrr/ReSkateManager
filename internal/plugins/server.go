@@ -98,7 +98,7 @@ func (r *runner) serverCall(name string, args []any) ([]any, error) {
 		return []any{info(in)}, nil
 	case "players":
 		return []any{players(in)}, nil
-	case "roles":
+	case "roles", "holders":
 		f, err := serverconfig.Read(in.Def().ConfigPath())
 		switch {
 		case err != nil:
@@ -106,7 +106,14 @@ func (r *runner) serverCall(name string, args []any) ([]any, error) {
 		case !f.HasRoles():
 			return []any{nil, serverconfig.ErrNoRoles.Error()}, nil
 		}
-		list, _, _ := f.Roles()
+		list, given, _ := f.Roles()
+		if what == "holders" {
+			out := make(map[string]any, len(given))
+			for id, role := range given {
+				out[id] = role
+			}
+			return []any{out}, nil
+		}
 		out := make([]any, len(list))
 		for i, role := range list {
 			out[i] = map[string]any{"name": role.Name, "tag": role.Tag, "color": role.Color, "rank": role.Rank}
