@@ -24,10 +24,12 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ReSkateManager ./cmd/ReSkateManager
 
 # glibc, not Alpine: ReSkateServer and Valve's steamclient.so are glibc builds.
-FROM debian:trixie-slim
+# Ubuntu 26.04 for glibc 2.43, which ReSkateServer needs from build 20261205 (trixie has 2.41).
+FROM ubuntu:26.04
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends ca-certificates curl libssl3t64 libstdc++6 zlib1g libzstd1 \
 	&& rm -rf /var/lib/apt/lists/* \
+	&& userdel --remove ubuntu \
 	&& useradd --uid 1000 --create-home --home-dir /home/reskate reskate \
 	&& mkdir /data && chown reskate: /data
 COPY --from=build /out/ReSkateManager /usr/local/bin/ReSkateManager
