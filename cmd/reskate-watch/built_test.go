@@ -101,3 +101,33 @@ func TestSourceName(t *testing.T) {
 		t.Errorf("sourceName = %q", got)
 	}
 }
+
+// The token goes to GitHub's API and nowhere else, such as the host a
+// release's files are downloaded from.
+func TestGithubAuth(t *testing.T) {
+	var got string
+	a := githubAuth{"secret", roundTrip(func(r *http.Request) (*http.Response, error) {
+		got = r.Header.Get("Authorization")
+		return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+	})}
+	for url, want := range map[string]string{
+		"https://api.github.com/repos/a/b/releases/latest": "Bearer secret",
+		"https://objects.githubusercontent.com/file":       "",
+		"https://github.com/a/b/releases/download/x/y":     "",
+	} {
+		req, _ := http.NewRequest(http.MethodGet, url, nil)
+		if _, err := a.RoundTrip(req); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s: Authorization %q, want %q", url, got, want)
+		}
+		if req.Header.Get("Authorization") != "" {
+			t.Errorf("%s: the caller's request was changed", url)
+		}
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

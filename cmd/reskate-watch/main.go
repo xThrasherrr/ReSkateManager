@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 )
@@ -44,6 +45,14 @@ func main() {
 	}
 	if *was != "" && (*src == "" || *from != *to) {
 		fatal("-was needs -src, and -from the same as -to")
+	}
+
+	// Without a token GitHub allows an address 60 API calls an hour, which a
+	// shared runner's can spend before this runs. It leaves the environment
+	// first, so the ReSkate server run below never has it.
+	if token := os.Getenv("GH_TOKEN"); token != "" {
+		os.Unsetenv("GH_TOKEN")
+		http.DefaultTransport = githubAuth{token, http.DefaultTransport}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

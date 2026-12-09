@@ -55,6 +55,22 @@ var errNoRelease = errors.New("not a release")
 // githubAPI is GitHub's API root, which tests replace.
 var githubAPI = "https://api.github.com"
 
+// githubAuth sends a token with each request to GitHub's API, and to no other
+// host: a release's files are fetched from elsewhere after a redirect.
+type githubAuth struct {
+	token string
+	next  http.RoundTripper
+}
+
+func (a githubAuth) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Host != "api.github.com" {
+		return a.next.RoundTrip(req)
+	}
+	req = req.Clone(req.Context())
+	req.Header.Set("Authorization", "Bearer "+a.token)
+	return a.next.RoundTrip(req)
+}
+
 // uploaded is when a release's server files were last uploaded. Not the
 // launcher's: those can go up again alone, as 2.0.7's did for 2.1.0's
 // pre-release, which says nothing of what the server was built from.

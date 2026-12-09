@@ -100,7 +100,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # The token only lifts GitHub's API limit: it can read this repository and nothing more.
       - run: go run ./cmd/reskate-watch -repo "$env:UPSTREAM" -findings windows.json
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v7
         with:
           name: windows-findings-${{ needs.find.outputs.to }}
@@ -133,6 +136,7 @@ jobs:
           path: ${{ runner.temp }}/windows
       - id: report
         env:
+          GH_TOKEN: ${{ github.token }}
           FROM: ${{ needs.find.outputs.from }}
           TO: ${{ needs.find.outputs.to }}
           WAS: ${{ needs.find.outputs.was }}
