@@ -351,12 +351,20 @@ func TestSlowPlugin(t *testing.T) {
 	enable(t, m, "slow")
 	enable(t, m, "fast")
 	chat := m.Notice("a")
-	start := time.Now()
-	const sent = 3000
-	for range sent {
-		chat(instance.Notice{Kind: instance.NoticeChat, Player: instance.Player{Name: "Bob"}, Text: "spam"})
+	// Bursts of half a queue, each waited out by fast: one tight burst of every
+	// event can end before fast's goroutine is scheduled, and both drop alike.
+	const burst = queueSize / 2
+	const sent = 24 * burst
+	var took time.Duration
+	for done := uint64(burst); done <= sent; done += burst {
+		start := time.Now()
+		for range burst {
+			chat(instance.Notice{Kind: instance.NoticeChat, Player: instance.Player{Name: "Bob"}, Text: "spam"})
+		}
+		took += time.Since(start)
+		waitFor(t, func() bool { f, _ := m.Get("fast"); return f.Stats.Events+f.Stats.Dropped == done })
 	}
-	if took := time.Since(start); took > 500*time.Millisecond {
+	if took > 500*time.Millisecond {
 		t.Fatalf("sending took %s", took)
 	}
 	waitFor(t, func() bool {
@@ -369,7 +377,7 @@ func TestSlowPlugin(t *testing.T) {
 	if s.Stats.Dropped == 0 {
 		t.Fatalf("slow dropped none: %+v", s.Stats)
 	}
-	if f.Stats.Dropped >= s.Stats.Dropped {
+	if f.Stats.Dropped != 0 {
 		t.Fatalf("fast dropped %d, slow %d", f.Stats.Dropped, s.Stats.Dropped)
 	}
 }
