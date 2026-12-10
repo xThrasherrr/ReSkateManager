@@ -42,11 +42,11 @@ tasks:
     cmds: [pnpm dev]
 
   check:
-    desc: Vet, test and type-check everything
+    desc: Lint, test and type-check everything (Go lint covers code changed since origin/main)
     cmds:
-      - go vet ./...
+      - golangci-lint run --new-from-merge-base=origin/main ./...
       - go test ./...
-      - cd web && pnpm run check
+      - cd web && pnpm run check && pnpm run lint
 
   release:snapshot:
     desc: Build release archives locally with GoReleaser

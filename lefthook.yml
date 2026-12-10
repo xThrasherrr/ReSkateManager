@@ -1,0 +1,30 @@
+# Git hooks (install once per clone: `lefthook install`). CI runs the same checks.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: golangci-lint
+      glob: "*.go"
+      run: golangci-lint run --new-from-rev=HEAD ./...
+    - name: eslint
+      root: web/
+      glob: "*.{ts,js,svelte}"
+      run: pnpm exec eslint --pass-on-unpruned-suppressions {staged_files}
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --no-banner
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: svelte-check
+      root: web/
+      run: pnpm run check
+    - name: knip
+      root: web/
+      run: pnpm exec knip
+    - name: go test
+      run: go test ./...
+
+commit-msg:
+  scripts:
+    check.sh:
+      runner: sh

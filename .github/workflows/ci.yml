@@ -29,6 +29,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm run check
+          pnpm run lint
           pnpm run build
       - name: Go
         shell: bash
@@ -37,6 +38,25 @@ jobs:
           go vet ./...
           go test ${{ runner.os == 'Linux' && '-race' || '' }} ./...
           go build -o bin/ ./cmd/ReSkateManager
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: touch web/dist/.keep
+      # existing findings are grandfathered; only issues on changed lines fail the run
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16
+          only-new-issues: true
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   docker:
     runs-on: ubuntu-latest

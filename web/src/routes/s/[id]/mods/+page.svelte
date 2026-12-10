@@ -174,7 +174,10 @@
 	let settingShared = $state(false);
 	function chooseShared(use: SharedUse) {
 		if (!shared || use === shared.use || settingShared) return;
-		if (!relinks(shared.use, use)) return setShared(use);
+		if (!relinks(shared.use, use)) {
+			void setShared(use);
+			return;
+		}
 		sharedNext = use;
 		sharedOpen = true;
 	}

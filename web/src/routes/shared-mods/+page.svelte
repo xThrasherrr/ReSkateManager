@@ -88,7 +88,10 @@
 	let useOpen = $state(false);
 	function chooseUse(s: SharedModsServer, use: SharedUse) {
 		if (use === s.use) return;
-		if (!relinks(s.use, use)) return setUse(s, use);
+		if (!relinks(s.use, use)) {
+			void setUse(s, use);
+			return;
+		}
 		useChange = { s, use };
 		useOpen = true;
 	}

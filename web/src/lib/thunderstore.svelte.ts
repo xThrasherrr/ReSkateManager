@@ -43,6 +43,7 @@ class Thunderstore {
 		const look = this.looks[key(mod.fullName, version)];
 		if (look) return look;
 		if (mod.maps && version === mod.versions[0]?.version) return { state: 'done', maps: mod.maps, problem: mod.mapsProblem };
+		return undefined;
 	}
 
 	/** Queues a look inside a version's zip, unless one is known or on its way. */
